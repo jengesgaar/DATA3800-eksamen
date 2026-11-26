@@ -74,7 +74,7 @@ def gather_api(station, start_date, end_date):
     """
     Gathers data from met.no api using chosen variables 
 
-    Variables:
+    Parameters:
         station (string): 
             -weather station id
 

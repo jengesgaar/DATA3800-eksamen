@@ -19,7 +19,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-import agent_tools
+import agent.agent_tools as agent_tools
 
 # Change this if the model is not available on your key. Check which models
 # you have in Google AI Studio.

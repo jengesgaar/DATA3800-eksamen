@@ -2,13 +2,20 @@
 import pandas as pd
 
 def overview(df):
+    """
+    Showcases dimensions of pandas dataset, as well as column names,
+    duplicate rows and missing values
+
+    Parameters:
+        df (pandas dataset):
+            -Dataset in pandas form
+    """
     rows, cols = df.shape
     print(f"Rows:   {rows}")
     print(f"Columns:   {cols}")
     print("Column Names:  ")
     print(df.columns.tolist())
 
-    # print(df.head().to_string())
 
     print(f"Duplicate rows:   {df.duplicated().sum()}")
     print(f"Empty cells:      {df.isna().sum().sum()}")
@@ -28,6 +35,20 @@ def standardized_metrics(df, columns, group_by=None):
 
     z = (column value - column mean) / column std
 
+    Parameters:
+        df (Pandas DataFrame):
+            - Pandas dataset
+
+        columns (array String):
+            - List of the names of the columns that should get standardized
+              values
+   
+
+        group_by (String)
+            - Standard value : None
+            - Whether the mean and std should be grouped by a column.
+              None means no, a name of a column would mean group by
+              that column.  
     """
 
     for c in columns:

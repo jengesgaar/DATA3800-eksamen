@@ -1,9 +1,10 @@
-import weather_variables
-import cleaning_merge
-import correlation
-import analysis
+import cleaning.weather_variables as weather_variables
+import cleaning.cleaning_merge as cleaning_merge
+import analysis.correlation as correlation
+import analysis.analysis as analysis
 import pandas as pd
 from tools.dataset import standardized_metrics, overview
+import tools.models as models
 
 def main():
 
@@ -41,6 +42,12 @@ def main():
 
     correlation.run_all(df, survivors)
     analysis.main()
+
+    models.find_models(df, survivors, "yield_kg_per_decare")
+
+
+
+
 
 
 main()
