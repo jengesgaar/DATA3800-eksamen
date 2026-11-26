@@ -32,7 +32,7 @@ def find_models(df, predictive, target):
         # weighted the same way
         "ridge_model": make_pipeline(StandardScaler(), Ridge(alpha=0.1)),
 
-        "random_forst" : RandomForestRegressor(n_estimators=300, random_state=42, n_jobs=-1)
+        "random_forest" : RandomForestRegressor(n_estimators=300, random_state=42, n_jobs=-1)
 
     }
 
@@ -46,15 +46,31 @@ def find_models(df, predictive, target):
         years = df["year"]
         x_train, x_test, y_train, y_test = year_split(x, y, years)
         temp_res = {}
+        best_model = None
+        best_model_RMSE = 1000
+        best_model_name = ""
         for name, model in models.items():
             models[name] = model.fit(x_train, y_train)
-            joblib.dump(models[name], f"models/{name}.joblib")
             temp_res[name] = result_metrics(y_test, models[name].predict(x_test))
             print(f"\t|{name}")
 
             print(f"\tRMSE:   {temp_res[name]["RMSE"]}")
             print(f"\tMAE:    {temp_res[name]["MAE"]}")
             print(f"\tR2:     {temp_res[name]["R2"]}\n\n")
+            if (best_model_RMSE >= temp_res[name]["RMSE"] ):
+                best_model = models[name]
+                best_model_RMSE = temp_res[name]["RMSE"]
+                best_model_name = name
+
+        if (best_model_name != "baseline_model"):
+            print(f"best model for {crop_name} is {best_model_name}")
+            joblib.dump(best_model, f"models/{crop_name}.joblib")
+            print("Model saved")
+
+        else:
+            print("No model better than baseline")
+
+
         
         results[crop_name] = temp_res
         
