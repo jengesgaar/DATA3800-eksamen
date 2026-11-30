@@ -6,10 +6,10 @@ agent_tools.py, which read our own data, and phrases the answer around
 what they return. That is the whole point: an agent that makes up a
 correlation is worse than no agent, and this one cannot.
 
-Run with:  python agent.py
-Needs GEMINI_API_KEY in a .env file in the same folder.
+Run with:  python -m agent.agent   (from the project root)
+Needs GEMINI_API_KEY in a .env file in the project root.
 
-Install:  pip install google-genai python-dotenv
+Install:  uv sync
 """
 import os
 import sys
@@ -54,17 +54,18 @@ TOOLS = [
     agent_tools.get_yield,
     agent_tools.get_crop_correlations,
     agent_tools.rank_crops_by_weather,
+    agent_tools.predict_yield,
 ]
 
 
 def build_client():
     """Reads the api key from .env and returns a Gemini client."""
-    load_dotenv(Path(__file__).resolve().parent / ".env")
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         sys.exit(
             "No GEMINI_API_KEY found.\n"
-            "Create a .env file next to this script containing:\n"
+            "Create a .env file in the project root containing:\n"
             "    GEMINI_API_KEY=your-key-here"
         )
     return genai.Client(api_key=key)

@@ -7,17 +7,19 @@ but the functions themselves do not care who is calling them. That keeps the
 tools testable on their own, and lets us swap LLM provider without touching
 anything in this file.
 
-Run with:  python tools.py
+Run with: agent_tools.py
 to print a few example calls and check that the data loads.
 """
 import unicodedata
 from pathlib import Path
 
+import joblib
 import pandas as pd
 
-DATA_DIR = Path(__file__).resolve().parent / "datasets"
+DATA_DIR = Path(__file__).resolve().parent.parent / "datasets"
 MERGED = DATA_DIR / "merged.csv"
 BY_CROP = DATA_DIR / "correlation" / "by_crop.csv"
+MODEL_DIR = DATA_DIR.parent / "models"
 
 # The agent will be asked about "wheat" or "Hvete" or "hvete". Map all of it
 # onto the names actually used in the data.
@@ -52,6 +54,7 @@ def _fold(text):
     return "".join(c for c in unicodedata.normalize("NFD", text)
                    if unicodedata.category(c) != "Mn")
 
+_models = {}
 _merged = None
 _by_crop = None
 
@@ -223,7 +226,7 @@ def get_crop_correlations(crop: str) -> dict:
             }
             for r in rows.itertuples()
         ],
-    "note": "Correlations are modest. The strongest are around 0.3 and "
+        "note": "Correlations are modest. The strongest are around 0.3 and "
                 "most are not significant. Weather is one factor among many, "
                 "alongside soil, fertiliser, variety and management.",
     }
@@ -267,27 +270,73 @@ def rank_crops_by_weather(variable: str) -> dict:
     }
 
 
-def predict_yield(region, crop, **weather):
+def _load_model(crop_name):
     """
-    Placeholder for the model. Not wired up yet.
+    Loads the trained model for one crop (cached). A missing file means the
+    model didn't beat the baseline – a result, not an error.
+    """
+    if crop_name not in _models:
+        path = MODEL_DIR / f"{crop_name}.joblib"
+        _models[crop_name] = joblib.load(path) if path.exists() else None
+    return _models[crop_name]
 
-    When the model exists it will be loaded from a joblib file and called
-    here, so the agent code does not have to change. Agreed contract:
-    takes a region, a crop and weather values, returns a predicted yield
-    in kg per decare.
+
+def predict_yield(region: str, crop: str, year: int) -> dict:
+    """
+    Predicts yield for one region/crop/year using the weather actually
+    recorded, and compares it with the harvested result.
 
     region (string):
-        -region name
+        -region name, full or partial
     crop (string):
-        -crop name
-    weather (keyword arguments):
-        -weather values for the season, names to be agreed with the model
+        -crop name in English or Norwegian
+    year (int):
+        -harvest year between 2001 and 2024
     """
-    return {
-        "error": "The prediction model is not finished yet.",
-        "status": "Use get_yield for historical numbers in the meantime.",
+    df, _ = _load()
+    region_name = _resolve_region(region)
+    crop_name = _resolve_crop(crop)
+
+    if crop_name is None:
+        return {"error": f"Unknown crop '{crop}'", "available": list_options()["crops"]}
+    if region_name is None:
+        return {"error": f"Unknown region '{region}'", "available": list_options()["regions"]}
+    if isinstance(region_name, list):
+        return {"error": f"'{region}' matches several regions", "candidates": region_name}
+
+    model = _load_model(crop_name)
+    if model is None:
+        return {"error": f"No model for {crop_name}",
+                "reason": "No model beat the historical mean for this crop, so "
+                          "none was saved. Use get_yield for the recorded figure.",
+                "crops_with_a_model": sorted(p.stem for p in MODEL_DIR.glob("*.joblib"))}
+
+    row = df[(df.region_name == region_name) & (df.crop == crop_name)
+             & (df.year == int(year))]
+    if row.empty:
+        return {"error": f"No weather data for {crop_name} in {region_name} in {year}"}
+
+    features = list(model.feature_names_in_)
+    if row[features].isna().any(axis=None):
+        return {"error": f"Weather data for {region_name} in {year} is incomplete"}
+
+    predicted = float(model.predict(row[features])[0])
+    out = {
+        "region": region_name,
+        "crop": crop_name,
+        "year": int(year),
+        "predicted_kg_per_decare": round(predicted, 1),
+        "model": type(model).__name__,
     }
 
+    actual = row.yield_kg_per_decare.iloc[0]
+    if pd.notna(actual):
+        out["actual_kg_per_decare"] = round(float(actual), 1)
+        out["error_kg_per_decare"] = round(predicted - float(actual), 1)
+
+    out["note"] = ("The model uses weather only. Soil, fertiliser, variety and "
+                   "management are not in it, so a large error is expected.")
+    return out
 
 if __name__ == "__main__":
     opts = list_options()
