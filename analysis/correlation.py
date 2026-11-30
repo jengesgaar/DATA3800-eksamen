@@ -14,7 +14,7 @@ from scipy import stats
 # --- setup ---
 
 DATAFILE = Path("datasets/merged.csv")
-OUTDIR = Path("datasets/correlation")
+OUTDIR = Path("results/correlation")
 
 # These must match what cleaning_merge.py produces.
 # TODO: double-check the names

@@ -17,7 +17,7 @@ def plot_feature_importance(model, feature_names, title):
     plt.xticks(xs, names, rotation=90)
     plt.xlabel("Importance")
     plt.tight_layout()
-    plt.savefig(f"results/{title}.png", dpi=200)
+    plt.savefig(f"results/models/{title}.png", dpi=200)
     plt.close()
 
 
@@ -33,5 +33,5 @@ def plot_prediction_actual(y_true, y_pred, title):
     plt.ylabel("Predicted yield (kg/daa)")
     plt.title(title)
     plt.legend()
-    plt.savefig(f"results/{title}.png", dpi=200)
+    plt.savefig(f"results/models/{title}.png", dpi=200)
     plt.close()

@@ -15,7 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 DATA_FILE = Path("datasets/merged.csv")
-OUTPUT_DIR = Path("datasets/analysis_results")
+OUTPUT_DIR = Path("results/analysis")
 
 START_YEAR = 2001
 END_YEAR = 2024
