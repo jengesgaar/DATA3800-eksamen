@@ -39,6 +39,9 @@ def main():
 
     df, survivors = correlation.keep_predictive(merged)
 
+    # Split the dataset, and use the last year as input for future agent. 
+    df, last = models.year_split_numeric(df, 1)
+    last.to_csv("datasets/agent_input.csv", index=False)
 
     correlation.run_all(df, survivors)
     analysis.main()

@@ -7,7 +7,7 @@ def overview(df):
     duplicate rows and missing values
 
     Parameters:
-        df (pandas dataset):
+        df (pandas DataFrame):
             -Dataset in pandas form
     """
     rows, cols = df.shape

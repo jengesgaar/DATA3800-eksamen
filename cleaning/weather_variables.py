@@ -190,6 +190,17 @@ def data_retreival(skip_gather=False):
 
 
 def clean(df):
+    """
+    Cleans data for daily variables
+
+    Parameters
+        df (Pandas DataFrame):
+            -pandas dataset
+
+    Returns
+        region_daily (Pandas DataFrame):
+            -pandas dataset
+    """
 
     # According to met.no websites, the preffered readings are min_temp_PT18H, mnedbor_PT6H and mean_temp_PT0H. These will be used unless empty, and if they are empty
     # the backup is the other dataset of the same metric. The same metric type will be used for quality exposure and performance
@@ -265,6 +276,19 @@ def clean(df):
 
 
 def yearly_metrics(df_daily):
+    """
+    Cleans daily data into yearly data.
+    The yearly data goes from Last autumn until current autumn. Meaning its more than a full year
+    and does not follow normal year rules.
+
+    Parameters
+        df_daily (Pandas DataFrame)
+            -pandas dataset
+        
+    Returns:
+        -df_yearly (Pandas DataFrame)
+            -pandas dataset
+    """
     # Total downpour per region, harvest year and period. Will not be used for data analysis because of overlapping data
     downpour = df_daily.groupby(["region_kode", "harvest_year", "period"], as_index=False)["nedbor"].sum()
 
@@ -319,6 +343,15 @@ def yearly_metrics(df_daily):
 
 def find_period(row):
     """
+    returns a String version of the months in that period
+
+    Parameters:
+        row (Pandas DataFrame):
+            -single row of pandas dataset
+
+    Returns
+        NOT NAMED (String):
+            -months in string format
     """
 
     month = row["month"]
@@ -340,6 +373,18 @@ def find_period(row):
 
 
 def longest_dry_spell(dry_days):
+    """
+    Goes through all days that year and checks how many are dry. 
+    Returns the longest dry spell in a row
+
+    Parameters:
+        dry_days(Pandas DataFrame):
+            -pandas dataset
+
+    Returns:
+        longest (int):
+            -number of dry days in a row
+    """
     longest = 0
     current = 0
     for is_dry in dry_days:
@@ -353,6 +398,18 @@ def longest_dry_spell(dry_days):
 
 
 def first_frost_day(df, last_day=False):
+    """
+    Goes through the days in df, and finds the first day that has frost.
+    If last_day is true, it find the last day of frost instead.
+
+    Parameters:
+        -df (Pandas DataFrame):
+            -pandas dataset
+        
+        last_day (Boolean):
+            -Preset False
+            -Whether to find the first or last day of frost
+    """
     frost = df[df["frost_day"]]
     if len(frost) == 0:
         return None

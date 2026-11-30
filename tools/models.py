@@ -5,17 +5,27 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import Ridge, LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+from sklearn.base import clone
 import joblib
 import pandas as pd
+import numpy as np
+
+import analysis.results as visualize
 
 
 def find_models(df, predictive, target):
+    """
+    Split the datasets into the four types of crop.
+    For each crop, it splits the data into train, test and confirm.
 
+    Each model is trained on the train split.
+    Then each model is compared on the test splits.
+    Finally, once the best model is chosen, it is confirmed by the confirm split.
 
+    A new model is then created, trained on the full data on the best model type, and then 
+    saved
 
-
-
-
+    """
     df_crop = {
         "Hvete":df[df["crop"]=="Hvete"],
         "Bygg":df[df["crop"]=="Bygg"],
@@ -39,20 +49,28 @@ def find_models(df, predictive, target):
     results = {}
 
     print("MODEL RESULTS:\n")
-    for crop_name, df in df_crop.items():
+    for crop_name, dff in df_crop.items():
         print(f"\n{crop_name}")
-        y = df[target]
-        x = df[predictive]
-        years = df["year"]
-        x_train, x_test, y_train, y_test = year_split(x, y, years)
+
+
+        # Train on  2/3, test on 1/6, confirm on 1/6
+        train, latter = year_split(dff, 0.33)
+        test, confirm = year_split(latter, 0.5)
+
+        x_train, y_train = train[predictive], train[target]
+        x_test, y_test = test[predictive], test[target]
+        x_confirm, y_confirm = confirm[predictive], confirm[target]
+
+        x_total, y_total = dff[predictive], dff[target]
+
         temp_res = {}
         best_model = None
-        best_model_RMSE = 1000
+        best_model_RMSE = float("inf")
         best_model_name = ""
         for name, model in models.items():
             models[name] = model.fit(x_train, y_train)
             temp_res[name] = result_metrics(y_test, models[name].predict(x_test))
-            print(f"\t|{name}")
+            print(f"\n\t|{name}")
 
             print(f"\tRMSE:   {temp_res[name]["RMSE"]}")
             print(f"\tMAE:    {temp_res[name]["MAE"]}")
@@ -63,10 +81,36 @@ def find_models(df, predictive, target):
                 best_model_name = name
 
         if (best_model_name != "baseline_model"):
-            print(f"best model for {crop_name} is {best_model_name}")
-            joblib.dump(best_model, f"models/{crop_name}.joblib")
-            print("Model saved")
+            confirm_res = result_metrics(y_confirm, best_model.predict(x_confirm))
+            base_confirm = result_metrics(y_confirm, models["baseline_model"].predict(x_confirm))
 
+            base_improvement = (base_confirm["RMSE"]-confirm_res["RMSE"])/base_confirm["RMSE"]
+
+            print(f"\n\t|{best_model_name} confirm results:")
+
+            print(f"\tRMSE:   {confirm_res["RMSE"]}")
+            print(f"\tMAE:    {confirm_res["MAE"]}")
+            print(f"\tR2:     {confirm_res["R2"]}\n\n")
+            print(f"\n\t|baseline confirm results:")
+
+            print(f"\tRMSE:   {base_confirm["RMSE"]}")
+            print(f"\tMAE:    {base_confirm["MAE"]}")
+            print(f"\tR2:     {base_confirm["R2"]}\n\n")
+
+            print(f"\tRMSE improvement over baseline:   {base_improvement:+.1%}")
+            # Model needs to be at least 5% better than baseline to mitigate luck
+            if base_improvement >= 0.05:
+                visualize.plot_feature_importance(best_model, x_train.columns, f"Feature Importance - {crop_name} - {best_model_name}")
+                visualize.plot_prediction_actual(y_test, best_model.predict(x_test), f"Prediction Vs Actual - {crop_name} - {best_model_name}")
+
+                best_model = clone(best_model).fit(x_total, y_total)
+                joblib.dump(best_model, f"models/{crop_name}.joblib")
+                print("Model saved")
+
+            elif base_improvement > -0.05:
+                print("Difference in models less than 5%, likely due to chance.")
+            else:
+                print("Model was worse than baseline")
         else:
             print("No model better than baseline")
 
@@ -77,6 +121,23 @@ def find_models(df, predictive, target):
 
 
 def result_metrics(y_true, y_pred):
+    """
+    Calculates metrics by comparing predicted values by true values
+
+    Parameters
+        -y_true (array-like)
+            -True y values
+        
+        -y_pred (array-like)
+            -Predicted y values
+
+    Returns:
+        NOT NAMED (library)
+            RMSE : Root mean squared error
+            MAE  : Mean absolute error
+            R2   : R2 score
+    """
+
     return {
         "RMSE": mean_squared_error(y_true, y_pred) **0.5,
         "MAE" : mean_absolute_error(y_true, y_pred),
@@ -84,8 +145,53 @@ def result_metrics(y_true, y_pred):
     }
 
 
-def year_split(x, y, years, test_size=0.2, random_state=42):
-    gss = GroupShuffleSplit(n_splits=1, test_size=test_size, random_state=random_state)
-    train_idx, test_idx = next(gss.split(x, y, groups=years))
-    
-    return x.iloc[train_idx], x.iloc[test_idx], y.iloc[train_idx], y.iloc[test_idx]
+def year_split(df, percentile_split):
+    """
+    Creates a yearly split in the dataset, removing the rows of the final n years.
+    It then returns two datasets, one excluding the n final years, and one of the 
+    final n years
+
+    Parameters:
+        df (Pandas DataFrame):
+            -pandas dataset
+
+        n_test_years (Int):
+            -ammount of final years to split
+
+    Returns:    
+        NOT NAMED (Pandas DataFrame):
+            -df without mask, only has the years that is not in the final n years
+
+        NOT NAMES (Pandas DataFrame):
+            -df with the mask, only containing the final n years
+    """
+    years = np.sort(df["year"].unique())
+    n = max(1, round(len(years)*percentile_split))
+    mask = df["year"].isin(years[-n:])
+    print(f"\tlength of subset in years:   {len(years)}")
+    return df[~mask], df[mask]
+
+
+def year_split_numeric(df, n_years):
+    """
+    Creates a yearly split in the dataset, removing the rows of the final n years.
+    It then returns two datasets, one excluding the n final years, and one of the 
+    final n years
+
+    Parameters:
+        df (Pandas DataFrame):
+            -pandas dataset
+
+        n_test_years (Int):
+            -ammount of final years to split
+
+    Returns:    
+        NOT NAMED (Pandas DataFrame):
+            -df without mask, only has the years that is not in the final n years
+
+        NOT NAMES (Pandas DataFrame):
+            -df with the mask, only containing the final n years
+    """
+    test_years = np.sort(df["year"].unique())[-n_years:]
+    mask = df["year"].isin(test_years)
+    return df[~mask], df[mask]
