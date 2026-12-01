@@ -318,8 +318,6 @@ def all_metrics(df, metrics):
     res = pd.DataFrame(results, columns=["metric", "correlation"])
     res = res.sort_values("correlation", key=abs, ascending=False).reset_index(drop=True)
 
-    print(res.to_string())
-
     return res
 
 
@@ -361,12 +359,14 @@ def eliminate_metrics(df, res, metrics, min_corr=0.1, overlap=0.7):
 
     res["correlation_class"] = res["metric"].map(classes) # maps the classes and and turns it into a new column
 
+    print("\n\n\n\n=========== Correlations and mapping them by classes ===========")
     print(res.to_string())
 
     #only keep the strongest meric in each class
     # Because the dataset is sorted by correlation, the strongest correlation will always be first
     best = res.drop_duplicates("correlation_class", keep="first").reset_index(drop=True)
 
+    print("\n\n\n\n=========== Remove duplicate correlation classes ===========")
     print(best.to_string())
     return best
 

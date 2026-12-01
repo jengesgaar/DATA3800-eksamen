@@ -8,7 +8,7 @@ import tools.models as models
 
 def main():
 
-    #weather_variables.main(True)
+    weather_variables.main(True)
     cleaning_merge.clean_crop_data("datasets/aggricultural/04610.csv", 
                                    "datasets/aggricultural/04610_cleaned.csv")
 
@@ -35,7 +35,7 @@ def main():
 
     merged = crop.merge(weather, left_on=["region_code", "year"], right_on=["region_kode", "harvest_year"])
     merged.to_csv("datasets/merged.csv", index=False)
-    overview(merged)
+    overview(merged, "Merged weather metrics and yield yearly")
 
     df, survivors = correlation.keep_predictive(merged)
 

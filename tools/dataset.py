@@ -1,7 +1,7 @@
 
 import pandas as pd
 
-def overview(df):
+def overview(df, name):
     """
     Showcases dimensions of pandas dataset, as well as column names,
     duplicate rows and missing values
@@ -11,13 +11,15 @@ def overview(df):
             -Dataset in pandas form
     """
     rows, cols = df.shape
+    print(f"\n\n\n\n=========== {name} ===========")
+    print("Dataset dimensions and missing data")
     print(f"Rows:   {rows}")
-    print(f"Columns:   {cols}")
+    print(f"Columns:   {cols}\n")
     print("Column Names:  ")
     print(df.columns.tolist())
 
 
-    print(f"Duplicate rows:   {df.duplicated().sum()}")
+    print(f"\nDuplicate rows:   {df.duplicated().sum()}")
     print(f"Empty cells:      {df.isna().sum().sum()}")
 
     missing = df.isna().sum()

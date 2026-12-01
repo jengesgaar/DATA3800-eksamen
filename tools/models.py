@@ -50,7 +50,7 @@ def find_models(df, predictive, target):
 
     print("MODEL RESULTS:\n")
     for crop_name, dff in df_crop.items():
-        print(f"\n{crop_name}")
+        print(f"\n\n\n\n=========== {crop_name} model results ===========\n")
 
 
         # Train on  2/3, test on 1/6, confirm on 1/6
@@ -74,7 +74,7 @@ def find_models(df, predictive, target):
 
             print(f"\tRMSE:   {temp_res[name]["RMSE"]}")
             print(f"\tMAE:    {temp_res[name]["MAE"]}")
-            print(f"\tR2:     {temp_res[name]["R2"]}\n\n")
+            print(f"\tR2:     {temp_res[name]["R2"]}\n")
             if (best_model_RMSE >= temp_res[name]["RMSE"] ):
                 best_model = models[name]
                 best_model_RMSE = temp_res[name]["RMSE"]
@@ -99,20 +99,23 @@ def find_models(df, predictive, target):
 
             print(f"\tRMSE improvement over baseline:   {base_improvement:+.1%}")
             # Model needs to be at least 5% better than baseline to mitigate luck
+
+            print("\n\t=== Crop model conclusion === ")
             if base_improvement >= 0.05:
                 visualize.plot_feature_importance(best_model, x_train.columns, f"Feature Importance - {crop_name} - {best_model_name}")
                 visualize.plot_prediction_actual(y_test, best_model.predict(x_test), f"Prediction Vs Actual - {crop_name} - {best_model_name}")
 
                 best_model = clone(best_model).fit(x_total, y_total)
                 joblib.dump(best_model, f"models/{crop_name}.joblib")
-                print("Model saved")
+                print(f"\t{best_model_name} - model saved\n")
 
             elif base_improvement > -0.05:
-                print("Difference in models less than 5%, likely due to chance.")
+                print("\tDifference in models less than 5%, likely due to chance.\n")
             else:
-                print("Model was worse than baseline")
+                print("\tModel was worse than baseline\n")
         else:
-            print("No model better than baseline")
+            print("\n\t=== Crop model conclusion === ")
+            print("\tNo model better than baseline\n")
 
 
         

@@ -21,6 +21,7 @@ START_YEAR = 2001
 END_YEAR = 2024
 
 CROPS = ["Hvete", "Bygg", "Havre", "Rug og rughvete"]
+
 RAINFALL_LABELS = {
     "downpour_10_3_z": "Oct-Mar",
     "downpour_4_5_z": "Apr-May",
@@ -28,6 +29,7 @@ RAINFALL_LABELS = {
     "downpour_former_8_9_z": "Previous Aug-Sep",
     "downpour_latter_8_9_z": "Harvest Aug-Sep",
 }
+
 RAINFALL = list(RAINFALL_LABELS)
 
 # Saving and closing figures
@@ -50,40 +52,13 @@ def load_data():
         dtype={"region_code": str}
     )
 
-    required = [
-        "region_code",
-        "region_name",
-        "year",
-        "crop",
-        "yield_kg_per_decare",
-        "yield_kg_per_decare_z",
-    ] + RAINFALL
 
-    missing = [col for col in required if col not in df.columns]
-
-    if missing:
-        raise ValueError(f"Missing columns: {missing}")
-    
-    df["year"] = pd.to_numeric(df["year"], errors="coerce")
-    df["yield_kg_per_decare"] = pd.to_numeric(df["yield_kg_per_decare"], errors="coerce")
-
-    for column in RAINFALL + ["yield_kg_per_decare_z"]:
-        df[column] = pd.to_numeric(df[column], errors="coerce")
-
-    df = df[df["year"].between(START_YEAR, END_YEAR) & df["crop"].isin(CROPS)].copy()
-
-    if df.duplicated(["region_code", "year", "crop"]).any():
-        raise ValueError("Duplicate region/year/crop rows found.")
-    
     return df
 
 
 # Data quality - reporting missing values and available years by region
 def data_quality(df):
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-    df.isna().sum().rename("missing_values").to_csv(OUTPUT_DIR / "missing_values.csv")
-
+ 
     coverage = (df.groupby(["region_name", "crop"]).agg(
         available_years=("yield_kg_per_decare", "count"),
         first_year=("year", "min"),
@@ -102,11 +77,7 @@ def data_quality(df):
 
 # Prepare data - calculating typical yields and deviations
 def prepare_data(df):
-    
 
-    df = df.dropna(
-        subset=["region_code", "year", "crop", "yield_kg_per_decare"]
-    ).copy()
 
     # Check zero or negative yield values before filtering
     invalid_yields = df[df["yield_kg_per_decare"] <= 0]
@@ -275,6 +246,7 @@ def compare_rainfall_groups(df):
 
 
 def main():
+    print("\n\n\n\n=========== Data analysis ===========")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     df = load_data()

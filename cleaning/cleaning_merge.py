@@ -1,5 +1,5 @@
 import pandas as pd
-
+import tools.dataset as dataset
 
 def clean_crop_data(input_file, output_file):
     # Read the original CSV file
@@ -55,10 +55,9 @@ def clean_crop_data(input_file, output_file):
     # A yield of 0 kg per decare means that the crop was not grown or not included, not that the harvest failed
     crop_final_df["yield_kg_per_decare"] = crop_final_df["yield_kg_per_decare"].mask(crop_final_df["yield_kg_per_decare"] == 0)
 
+    dataset.overview(crop_final_df, "Crop yield per year")
 
-    print("Rows:", crop_final_df.shape[0])
-    print("Missing yield values:", crop_final_df["yield_kg_per_decare"].isna().sum())
-    print("Saved cleaned dataset to:", output_file)
+    print(f"Saved cleaned dataset to: {output_file}\n")
     # Remove unusable rows
     crop_final_df = crop_final_df.dropna(subset=["yield_kg_per_decare"])
     

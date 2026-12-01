@@ -64,6 +64,7 @@ def main(skip_gather=False):
     df = pd.read_csv(path_daily, dtype={"region_kode": str})
     df_daily = clean(df)
     df_yearly = yearly_metrics(df_daily)
+    overview(df_yearly, "Yearly weather data")
     df_yearly.to_csv(path_yearly, index=False)
 
 
