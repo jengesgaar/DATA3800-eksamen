@@ -117,6 +117,10 @@ def find_models(df, predictive, target):
 
         
         results[crop_name] = temp_res
+    
+    # Return evaluation results
+    return results
+
         
 
 
