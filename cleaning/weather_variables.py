@@ -106,7 +106,7 @@ def gather_api(station, start_date, end_date):
         if r.status_code in (404, 412):
             return []
 
-        print(f"Error  {r.status_code}")
+        print(f"Error  {r.status_code}, retrying")
         time.sleep(5*(n+1))
     raise RuntimeError(f"Gather API timed out. Could not gather {station} {start_date}-{end_date}")
 

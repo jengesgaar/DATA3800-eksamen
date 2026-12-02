@@ -31,6 +31,9 @@ This will:
 4. Produce descriptive statistics and plots
 5. Train and evaluate the models per crop, and save the ones that beat baseline
 
+The visualizations, graphs and notebooks are created when the program is ran through once,
+and are located under results/
+
 The final year (2024) is held out as input for the assistant
 
 -- Weather data
