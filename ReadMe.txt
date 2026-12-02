@@ -46,6 +46,12 @@ How the yearly metrics are built:
 -Per period: total downpour, its standard deviation, % dry days, % frost days
 -Per year: longest dry spell, first autumn forst, last spring frost
 
+-- Data Analysis
+- The "analysis.py" evaluates data quality, produce descriptive statistic, and examines associations between rainfall and crop yield in Norwat from 2001 to 2024.
+- It calculates deviations from a composite rainfall index and compares yields under different rainfall conditions.
+- Summary tables and visualizations are saved in "results/analysis" folder.
+
+
 -- Running the agent
 
 Create a .env file in the project root
@@ -63,6 +69,24 @@ uv run python -m agent.agent
 The agent answers in norwegian or english and only reports numbers returned by the functions in
 agent/agent_tools.py. Models only exist for barley and oats. For wheat and rye and triticale it 
 can report yearly yields.
+
+
+-- Jupyter Notebooks
+The notebooks are located in the folder jupyter_notebook/ and provide a documented workflow of the project. Run each notebook from top to bottom with the configured Python environment.
+
+They should be executed in the following order:
+
+1. data_preparation.ipynb: cleans, preprocesses data, engineer features, and integrates datasets.
+
+2. data_analysis.ipynb: presents descriptive statistics, EDA, correlation analysis, visualization of associations.
+
+3. modelling_evaluation.ipynb: model training, baseline comparison, performance evaluation, examine feature importance, and prediction analysis.
+
+4. agent.ipynb: initializes the Gemini AI agent, tool calling, historical yield queries, weather analysis, yield prediction and error handling.
+Running agent.ipynb requires internet connection and a valid Gemini API key configured in .env file.
+
+Each notebook includes documented code, explanatory markdowns and interpretations of the results wjere applicable.
+
 
 -- Project structure
 
