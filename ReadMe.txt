@@ -34,8 +34,15 @@ This will:
 The final year (2024) is held out as input for the assistant
 
 -- Weather data
-The weather download is skipped by default, because it takes a while to finish. To re-download
-and proove pipeline from a-z, change weather_variables.main(True), to weather_variables.main(False)
+By default, main.py runse the whole pipeline from a-z, including downloading all weather data
+from the FROST API. This is time-consuming, so the program prints a warning before the download
+starts.
+
+To skip the download and use the weather data already saved in datasets/weather/, run:
+
+'''bash
+uv run python main.py --skip-download
+'''
 
 How the yearly metrics are built:
 -daily min/mean temperature and downpour from about 85 stations

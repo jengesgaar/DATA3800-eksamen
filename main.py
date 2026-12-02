@@ -5,10 +5,53 @@ import analysis.analysis as analysis
 import pandas as pd
 from tools.dataset import standardized_metrics, overview
 import tools.models as models
+import argparse
+import os
+import time
+
+
+def retreive_args():
+    parser = argparse.ArgumentParser(description="Runs the full pipeline")
+    parser.add_argument(
+        "--skip-download",
+        action="store_true",
+        help="Use the weather data already in datasets/weather/ instead of downloading it from API"
+
+    )
+    return parser.parse_args()
+
+
+def download_weather():
+    """
+    Warns the user that the weather download is time consuming, and gives
+    the user a few seconds to cancel.
+    """
+    print("="*50)
+    print("WARNING:\nThe full pipeline downloads all weather data from the Frost API")
+    print("This is time-consuming. 10-60 minutes depending on the computer.\n")
+    print("To skip the download and use the weather data already saved, stop the program")
+    print("and run it again with:\n")
+    print("   uv run python main.py --skip-download")
+    print("\n\nThe download starts in 10 seconds")
+    print("="*50)
+    time.sleep(10)
+    weather_variables.main(False)
+
 
 def main():
+    args = retreive_args()
 
-    weather_variables.main(True)
+    if args.skip_download:
+        if not os.path.exists(weather_variables.path_daily):
+            raise FileNotFoundError(
+                f"{weather_variables.path_daily} does not yet exist."
+                "Run without --skip-download to download the weather data first."
+            )
+        print("Skipping weather download, using saved data in datasets/weather")
+        weather_variables.main(True)
+    else:
+        download_weather()
+
     cleaning_merge.clean_crop_data("datasets/aggricultural/04610.csv", 
                                    "datasets/aggricultural/04610_cleaned.csv")
 
