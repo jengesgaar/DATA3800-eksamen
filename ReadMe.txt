@@ -34,7 +34,7 @@ This will:
 The final year (2024) is held out as input for the assistant
 
 -- Weather data
-By default, main.py runse the whole pipeline from a-z, including downloading all weather data
+By default, main.py runs the whole pipeline from a-z, including downloading all weather data
 from the FROST API. This is time-consuming, so the program prints a warning before the download
 starts.
 
@@ -49,12 +49,12 @@ How the yearly metrics are built:
 -Each station is mapped to the SSB region code valid in each year- That way the weather data
  follows the county reforms.
 -A harvest year runs from 1 August the previous year, until 1 October the harvest year. Split into 
- five periods (autmn sowing, winter, spring sowing, growth, harvest)
+ five periods (autumn sowing, winter, spring sowing, growth, harvest)
 -Per period: total downpour, its standard deviation, % dry days, % frost days
--Per year: longest dry spell, first autumn forst, last spring frost
+-Per year: longest dry spell, first autumn frost, last spring frost
 
 -- Data Analysis
-- The "analysis.py" evaluates data quality, produce descriptive statistic, and examines associations between rainfall and crop yield in Norwat from 2001 to 2024.
+- The "analysis.py" evaluates data quality, produce descriptive statistic, and examines associations between rainfall and crop yield in Norway from 2001 to 2024.
 - It calculates deviations from a composite rainfall index and compares yields under different rainfall conditions.
 - Summary tables and visualizations are saved in "results/analysis" folder.
 
@@ -77,6 +77,10 @@ The agent answers in norwegian or english and only reports numbers returned by t
 agent/agent_tools.py. Models only exist for barley and oats. For wheat and rye and triticale it 
 can report yearly yields.
 
+Predictions for years the model has trained on come with a warning. Only 2024 is unseen.
+A free API key can be made at https://aistudio.google.com. The free tier allows about
+20 requests per day. Type 'quit' to exit.
+
 
 -- Jupyter Notebooks
 The notebooks are located in the folder jupyter_notebook/ and provide a documented workflow of the project. Run each notebook from top to bottom with the configured Python environment.
@@ -92,7 +96,7 @@ They should be executed in the following order:
 4. agent.ipynb: initializes the Gemini AI agent, tool calling, historical yield queries, weather analysis, yield prediction and error handling.
 Running agent.ipynb requires internet connection and a valid Gemini API key configured in .env file.
 
-Each notebook includes documented code, explanatory markdowns and interpretations of the results wjere applicable.
+Each notebook includes documented code, explanatory markdowns and interpretations of the results where applicable.
 
 
 -- Project structure
@@ -104,7 +108,7 @@ cleaning/
 analysis/
     correlation.py         Variable selection, Pearson/Spearman correlations, heatmap
     analysis.py            Descriptive statistics and plots
-    results.py             Feature importance and prediction-vs-actual plots
+    results.py             Feature importance, prediction-vs-actual and confusion matrix plots
 tools/
     dataset.py             Dataset overview and standardization 
     models.py              Year-based splits, model training and evaluation
@@ -112,12 +116,14 @@ agent/
     agent.py               Gemini agent
     agent_tools.py         Data functions the agent can call
 datasets/                  Raw, processed and agent data
+jupyter_notebook/          Notebooks for each step
+models/                    Saved models for barley and oats
 results/
     analysis/              Analysis files and visualizations
     correlation/           Correlation files and heatmaps
-    models/                Feature importance charts and prediction-vs-actual charts
+    models/                Feature importance charts, prediction-vs-actual charts and confusion matrix charts
 
 
 -- Data sources
 -Statistisk sentralbyrå (SSB), table 04610: grain yields in kg per decare by county
--Norwegian Meterological Institute (MET), Frost API: https://frost.met.no
+-Norwegian Meteorological Institute (MET), Frost API: https://frost.met.no
