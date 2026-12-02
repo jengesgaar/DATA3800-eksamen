@@ -1,15 +1,11 @@
 """
-Chat agent that answers questions about crop yields and weather.
+Chat agent for questions about crop yields and weather.
 
-The agent does not know any numbers itself. It calls the functions in
-agent_tools.py, which read our own data, and phrases the answer around
-what they return. That is the whole point: an agent that makes up a
-correlation is worse than no agent, and this one cannot.
+The agent does not know any numbers itself. It calls the tools in
+agent_tools.py and then builds the answer from what they return.
 
 Run with:  python -m agent.agent   (from the project root)
 Needs GEMINI_API_KEY in a .env file in the project root.
-
-Install:  uv sync
 """
 import os
 import sys
@@ -21,8 +17,7 @@ from google.genai import types
 
 import agent.agent_tools as agent_tools
 
-# Change this if the model is not available on your key. Check which models
-# you have in Google AI Studio.
+# Change this if the model does not work with your key
 MODEL = "gemini-3.5-flash"
 
 SYSTEM_INSTRUCTION = """
@@ -45,10 +40,11 @@ Rules you must follow:
 - Only answer questions about Norwegian crop yields and weather in this
   dataset. For anything else, say that it is outside what this assistant
   covers.
+- If a tool returns a warning, always include it in your answer.
+
 """
 
-# The functions the agent is allowed to call. The SDK reads the type hints
-# and docstrings to work out what each one takes.
+# The tools which the agent is allowed to call
 TOOLS = [
     agent_tools.list_options,
     agent_tools.get_yield,
@@ -73,21 +69,18 @@ def build_client():
 
 def show_tool_calls(response, already_shown=0):
     """
-    Prints which tools were called since the last question.
-
-    The history accumulates across the whole chat, so we skip the entries
-    we have already printed and return the new count.
+    Prints which tools the agent used for the last question.
 
     response (GenerateContentResponse):
         -what chat.send_message returned
     already_shown (int):
         -how many history entries were printed last time
     """
-    history = getattr(response, "automatic_function_calling_history", None) or []
+    history = response.automatic_function_calling_history or []
     calls = []
     for content in history[already_shown:]:
         for part in content.parts or []:
-            if getattr(part, "function_call", None):
+            if part.function_call:
                 fc = part.function_call
                 calls.append(f"{fc.name}({dict(fc.args)})")
     if calls:
@@ -96,6 +89,7 @@ def show_tool_calls(response, already_shown=0):
 
 
 def main():
+    """Runs the chat: sends each question to Gemini and prints the answer."""
     client = build_client()
     chat = client.chats.create(
         model=MODEL,
@@ -128,7 +122,7 @@ def main():
         try:
             response = chat.send_message(question)
         except Exception as error:
-            if "RESOURCE_EXHAUSTED" in str(error) or "429" in str(error):
+            if "429" in str(error):
                 print("   Daily quota used up (20 requests per model on the "
                       "free tier). Try again tomorrow or switch MODEL.\n")
             else:

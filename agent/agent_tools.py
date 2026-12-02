@@ -1,16 +1,10 @@
 """
-Data tools for the GenAI agent.
+Tools the agent can call to look things up in our data.
 
-Plain functions that look things up in our own data and return numbers.
-No LLM code here on purpose: the agent layer decides which of these to call,
-but the functions themselves do not care who is calling them. That keeps the
-tools testable on their own, and lets us swap LLM provider without touching
-anything in this file.
+There is no LLM code here, therefore the tools can be tested on their own.
 
-Run with: agent_tools.py
-to print a few example calls and check that the data loads.
+Run with:  python agent/agent_tools.py
 """
-import unicodedata
 from pathlib import Path
 
 import joblib
@@ -18,8 +12,9 @@ import pandas as pd
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "datasets"
 MERGED = DATA_DIR / "merged.csv"
-BY_CROP = DATA_DIR / "correlation" / "by_crop.csv"
+BY_CROP = DATA_DIR.parent / "results" / "correlation" / "by_crop.csv"
 MODEL_DIR = DATA_DIR.parent / "models"
+AGENT_INPUT = DATA_DIR / "agent_input.csv"
 
 # The agent will be asked about "wheat" or "Hvete" or "hvete". Map all of it
 # onto the names actually used in the data.
@@ -43,18 +38,10 @@ VARIABLE_LABELS = {
 }
 
 def _fold(text):
-    """
-    Lowercases and strips the accents, so "Trondelag" matches "Trøndelag"
-    and "Nordlandda" matches "Nordland - Nordlánnda". Without this the
-    agent only finds a region if the user types the Sami spelling.
-    """
+    """Lowercase and replace æ, ø and å, so "Trondelag" matches "Trøndelag"."""
     text = text.strip().lower()
-    for a, b in (("ø", "o"), ("æ", "ae"), ("å", "a")):
-        text = text.replace(a, b)
-    return "".join(c for c in unicodedata.normalize("NFD", text)
-                   if unicodedata.category(c) != "Mn")
+    return text.replace("æ", "ae").replace("ø", "o").replace("å", "a")
 
-_models = {}
 _merged = None
 _by_crop = None
 
@@ -89,15 +76,11 @@ def _resolve_crop(crop):
 
 def _resolve_region(region):
     """
-    Matches a region name against the data, which uses names like
-    "Hedmark (-2019)" and "Nordland - Nordlanndda". A user asking about
-    "Hedmark" should still get an answer, so we match on the start of
-    the name and fall back to a substring search.
+    Finds the region in the data, so that "Hedmark" matches "Hedmark (-2019)".
+    Returns a list if more than one region matches.
 
     region (string):
         -region name, full or partial
-
-    Returns the matching name, or a list of candidates when it is ambiguous.
     """
     if region is None:
         return None
@@ -179,8 +162,7 @@ def get_yield(region: str, crop: str, year: int) -> dict:
         "years_in_average": years,
     }
 
-    # With only a handful of years the "normal" is mostly this year itself,
-    # so the deviation would read as 0 % and mean nothing. Say so instead.
+    # Need at least 5 years of data to say what is normal for this region
     if years >= 5:
         typical = float(same.yield_kg_per_decare.mean())
         out["typical_for_this_region"] = round(typical, 1)
@@ -272,13 +254,20 @@ def rank_crops_by_weather(variable: str) -> dict:
 
 def _load_model(crop_name):
     """
-    Loads the trained model for one crop (cached). A missing file means the
-    model didn't beat the baseline – a result, not an error.
+    Loads the saved model for one crop. If there is no file, no model beat
+    the baseline for that crop.
     """
-    if crop_name not in _models:
-        path = MODEL_DIR / f"{crop_name}.joblib"
-        _models[crop_name] = joblib.load(path) if path.exists() else None
-    return _models[crop_name]
+    path = MODEL_DIR / f"{crop_name}.joblib"
+    if not path.exists():
+        return None
+    return joblib.load(path)
+
+
+def _unseen_years():
+    """Years the models have not trained on. main.py saves them in agent_input.csv."""
+    if not AGENT_INPUT.exists():
+        return set()
+    return set(pd.read_csv(AGENT_INPUT).year)
 
 
 def predict_yield(region: str, crop: str, year: int) -> dict:
@@ -334,9 +323,15 @@ def predict_yield(region: str, crop: str, year: int) -> dict:
         out["actual_kg_per_decare"] = round(float(actual), 1)
         out["error_kg_per_decare"] = round(predicted - float(actual), 1)
 
+    unseen = _unseen_years()
+    if int(year) not in unseen:
+        out["warning"] = (f"The model has seen {year} during training, so the "
+                          "prediction may look better than it really is. "
+                          f"Unseen years: {sorted(unseen)}.")                
     out["note"] = ("The model uses weather only. Soil, fertiliser, variety and "
                    "management are not in it, so a large error is expected.")
     return out
+
 
 if __name__ == "__main__":
     opts = list_options()

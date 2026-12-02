@@ -104,6 +104,7 @@ def find_models(df, predictive, target):
             if base_improvement >= 0.05:
                 visualize.plot_feature_importance(best_model, x_train.columns, f"Feature Importance - {crop_name} - {best_model_name}")
                 visualize.plot_prediction_actual(y_test, best_model.predict(x_test), f"Prediction Vs Actual - {crop_name} - {best_model_name}")
+                visualize.plot_confusion_matrix(y_train, y_confirm, best_model.predict(x_confirm), f"Confusion Matrix - {crop_name} - {best_model_name}")
 
                 best_model = clone(best_model).fit(x_total, y_total)
                 joblib.dump(best_model, f"models/{crop_name}.joblib")
