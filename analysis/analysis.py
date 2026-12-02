@@ -4,7 +4,7 @@ Analysis of the relationship between crop yield and rainfall in Norway in the pe
 This includes descriptive statistics, data quality assessment and visualizations using bar charts and line charts.
 
 Input:  datasets/merged.csv
-Output: datasets/analysis_results/
+Output: results/analysis/
 """
 
 from pathlib import Path
