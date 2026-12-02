@@ -13,6 +13,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import analysis.results as results
 
 DATA_FILE = Path("datasets/merged.csv")
 OUTPUT_DIR = Path("results/analysis")
@@ -261,6 +262,7 @@ def main():
     compare_rainfall_groups(df)
 
     print(f"Loaded {len(df)} rows.")
+    results.dry_day_summary(df)
     print("Analysis completed.")
 
 

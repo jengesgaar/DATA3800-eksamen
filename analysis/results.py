@@ -35,3 +35,8 @@ def plot_prediction_actual(y_true, y_pred, title):
     plt.legend()
     plt.savefig(f"results/models/{title}.png", dpi=200)
     plt.close()
+
+
+def dry_day_summary(df):
+    col = df["dry_pct_6_7"]
+    print(f"\nAverage amount of dry days in june and july:   {col.mean()}\n")
